@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guarda-chuva Alfabético</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Comic Sans MS","Chalkboard SE","Trebuchet MS",sans-serif;background:linear-gradient(#bde0fe,#e7f5ff);color:#243b53;text-align:center}
+h1{font-size:clamp(1.6rem,6vw,2.6rem);margin:.6em .3em .1em}
+#menu p{margin:0 0 .5rem;font-size:1.1rem}
+#umb{width:min(94vw,560px);height:auto}
+.tip{cursor:pointer;outline:none}
+.tip circle{fill:#fff;stroke:#243b53;stroke-width:3;transition:.15s;transform-box:fill-box;transform-origin:center}
+.tip:hover circle,.tip:focus circle{fill:#fff3b0;transform:scale(1.08)}
+.lb{opacity:0;pointer-events:none;transition:opacity .15s}
+.tip:hover .lb,.tip:focus .lb{opacity:1}
+.tip text{fill:#243b53;font-weight:bold;text-anchor:middle;font-family:inherit}
+header{display:flex;align-items:center;gap:.6rem;padding:.6rem 1rem;background:#fff;box-shadow:0 2px 6px #0002}
+header h2{flex:1;margin:0;font-size:1.3rem;text-align:left}
+#back{font-size:1.8rem;border:0;background:#ffd166;border-radius:50%;width:52px;height:52px;cursor:pointer}
+#sc{font-size:1.3rem;font-weight:bold}
+#lv{margin:.8rem}
+#lv button{font:inherit;margin:.2rem;padding:.4rem .9rem;border-radius:20px;border:2px solid #118ab2;background:#fff;cursor:pointer}
+#lv .on{background:#118ab2;color:#fff}
+#c{max-width:640px;margin:0 auto;padding:1rem}
+.big{font-size:5rem;line-height:1.2}
+.word{font-size:clamp(1.8rem,9vw,3.2rem);font-weight:bold;letter-spacing:.08em}
+.slots,.tiles,.opts,.keys{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin:1rem 0}
+.slot{width:56px;height:64px;border-bottom:4px solid #243b53;font-size:2.2rem;font-weight:bold;background:#fff;border-radius:8px 8px 0 0;display:flex;align-items:center;justify-content:center}
+.slot.s{width:auto;min-width:80px;padding:0 .5rem;cursor:pointer}
+button.t{font:inherit;font-size:2rem;font-weight:bold;min-width:60px;min-height:60px;padding:.2rem .8rem;border-radius:14px;border:3px solid #ef476f;background:#fff;cursor:pointer;box-shadow:0 4px 0 #ef476f}
+button.t:disabled{opacity:.3;cursor:default}
+.shake{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.ok{background:#d8f3dc;border:3px solid #2d6a4f;border-radius:16px;padding:1rem;margin-top:1rem;font-size:1.5rem}
+.ok button{font:inherit;margin:.4rem;padding:.4rem 1rem;border-radius:12px;border:0;background:#2d6a4f;color:#fff;cursor:pointer}
+.hint{font-size:1.4rem;margin:.5rem}
+.ear{font-size:1.6rem;border:0;background:#caf0f8;border-radius:50%;width:52px;height:52px;cursor:pointer}
+svg.fc{width:150px;height:170px}
+svg.fc *{stroke:#243b53;stroke-width:4;fill:none;stroke-linecap:round}
+.keys button{font:inherit;font-size:1.3rem;font-weight:bold;width:46px;height:50px;border-radius:10px;border:2px solid #118ab2;background:#fff;cursor:pointer}
+.keys button:disabled{opacity:.4}
+.keys .bad{background:#ffc2c2}
+.keys .good{background:#b7efc5}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}.tip circle{transition:none}}
+</style>
+</head>
+<body>
+
+<main id="menu">
+  <h1>GUARDA-CHUVA ALFABÉTICO</h1>
+  <svg id="umb" viewBox="0 0 440 440" role="group" aria-label="Menu de jogos"></svg>
+</main>
+
+<div id="game" hidden>
+  <header>
+    <button id="back" aria-label="Voltar ao menu">⬅</button>
+    <h2 id="ttl"></h2>
+    <span id="sc"></span>
+  </header>
+  <div id="lv"></div>
+  <div id="c" aria-live="polite"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),c=()=>$('#c'),
+  shuf=a=>[...a].sort(()=>Math.random()-.5),pick=a=>a[Math.random()*a.length|0];
+
+/* Palavras: [emoji, sílabas, dica] */
+const W=[
+["🏐","BO-LA","A gente chuta no jogo."],
+["🐱","GA-TO","Ele faz miau."],
+["🏠","CA-SA","É onde a gente mora."],
+["🦆","PA-TO","Ele faz quá quá."],
+["🐸","SA-PO","Pula na lagoa."],
+["🎂","BO-LO","Tem vela na festa."],
+["🌙","LU-A","Brilha no céu à noite."],
+["🍇","U-VA","Fruta roxa em cacho."],
+["🕯️","VE-LA","Acende no bolo."],
+["🪟","JA-NE-LA","Abre para ver a rua."],
+["🍳","PA-NE-LA","A gente cozinha nela."],
+["👟","SA-PA-TO","A gente calça no pé."],
+["👕","CA-MI-SA","Roupa que veste o corpo."],
+["📞","TE-LE-FO-NE","Serve para ligar."],
+["🪆","BO-NE-CA","Brinquedo que parece gente."],
+["🖊️","CA-NE-TA","Serve para escrever."],
+["🍿","PI-PO-CA","Estoura na panela."],
+["🐴","CA-VA-LO","A gente monta nele."],
+["🍍","A-BA-CA-XI","Fruta com coroa."],
+["🪁","PI-PA","Voa com o vento."],
+["🧃","SU-CO","Bebida de fruta."],
+["🍅","TO-MA-TE","Fruta vermelha da salada."],
+["🦒","GI-RA-FA","Tem pescoço bem grande."],
+["🥚","O-VO","A galinha põe."],
+["🐺","LO-BO","Ele uiva para a lua."]
+];
+
+/* Famílias de rimas */
+const R=[
+["mão","pão","balão","limão"],
+["gata","pata","bata","lata"],
+["bola","cola","mola"],
+["gato","pato","rato","sapato"],
+["casa","asa","brasa"],
+["vela","janela","panela","tela"],
+["dado","lado","cadeado"],
+["bico","rico","pico"],
+["lua","rua","sua","tua"],
+["boca","foca","toca","pipoca"],
+["boneca","peteca","caneca"],
+["sino","pino","menino","pepino"],
+["uva","luva"],
+["rede","sede","parede"],
+["pote","bote","dote"]
+];
+
+const T={g1:'Bloco de Letras',g2:'Sílabas Embaralhadas',g3:'Rimateca',g4:'Jogo da Forca'};
+let cur,lvl=0,score=0,last;
+
+const nsil=w=>w[1].split('-').length;
+const pool=()=>W.filter(w=>lvl==0||(lvl==1?nsil(w)==2:nsil(w)>2));
+function nw(){let w,p=pool();do{w=pick(p)}while(w===last&&p.length>1);return last=w}
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.toLowerCase());u.lang='pt-BR';u.rate=.8;speechSynthesis.speak(u)}catch(e){}}
+function upd(){$('#sc').textContent='⭐ '+score}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+function msg(h){c().insertAdjacentHTML('beforeend',`<div class="ok">${h}<button id="nx">Próxima ➜</button></div>`);$('#nx').onclick=()=>games[cur]();$('#nx').focus()}
+function win(w,e){score++;upd();say(w);msg('🎉 Muito bem! '+(e||'')+' <b>'+w+'</b>')}
+
+function lvBar(){
+  const el=$('#lv');
+  if(cur=='g3'){el.innerHTML='';return}
+  el.innerHTML=[['Todas',0],['⭐ 2 sílabas',1],['⭐⭐ 3 ou mais',2]].map(([t,v])=>`<button class="${v==lvl?'on':''}" data-l="${v}">${t}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{lvl=+b.dataset.l;lvBar();games[cur]()});
+}
+
+function go(id){
+  cur=id;$('#menu').hidden=id!='menu';$('#game').hidden=id=='menu';
+  if(id=='menu'){try{speechSynthesis.cancel()}catch(e){}return}
+  score=0;upd();$('#ttl').textContent=T[id];lvBar();games[id]();
+}
+$('#back').onclick=()=>go('menu');
+
+/* 1. Bloco de letras */
+function g1(){
+  const [e,s]=nw(),w=s.replace(/-/g,'');let i=0;
+  c().innerHTML=`<div class="big">${e}</div><button class="ear" aria-label="Ouvir">🔊</button>
+  <div class="slots">${[...w].map(()=>'<div class="slot"></div>').join('')}</div>
+  <div class="tiles">${shuf([...w]).map(l=>`<button class="t">${l}</button>`).join('')}</div>`;
+  $('.ear').onclick=()=>say(w);
+  const sl=document.querySelectorAll('.slot');
+  document.querySelectorAll('.tiles .t').forEach(b=>b.onclick=()=>{
+    if(b.textContent==w[i]){sl[i++].textContent=b.textContent;b.disabled=true;if(i==w.length)win(w)}
+    else shake(b)});
+}
+
+/* 2. Sílabas embaralhadas */
+function g2(){
+  const [e,s]=nw(),p=s.split('-'),order=shuf(p.map((x,i)=>i));let sel=[],done=false;
+  function draw(){
+    c().innerHTML=`<div class="big">${e}</div><button class="ear" aria-label="Ouvir">🔊</button>
+    <div class="slots">${p.map((_,k)=>`<div class="slot s" data-k="${k}">${sel[k]!=null?p[sel[k]]:''}</div>`).join('')}</div>
+    <div class="tiles">${order.map(i=>`<button class="t" data-i="${i}" ${sel.includes(i)?'disabled':''}>${p[i]}</button>`).join('')}</div>`;
+    $('.ear').onclick=()=>say(p.join(''));
+    document.querySelectorAll('.tiles .t').forEach(b=>b.onclick=()=>{sel.push(+b.dataset.i);draw();check()});
+    document.querySelectorAll('.slot').forEach(d=>d.onclick=()=>{const k=+d.dataset.k;if(!done&&sel[k]!=null){sel.splice(k,1);draw()}});
+  }
+  function check(){
+    if(sel.length<p.length)return;
+    if(sel.map(i=>p[i]).join('-')==s){done=true;win(p.join(''))}
+    else{document.querySelectorAll('.slot').forEach(shake);setTimeout(()=>{sel=[];draw()},700)}
+  }
+  draw();
+}
+
+/* 3. Rimateca */
+function g3(){
+  const f=pick(R),m=pick(f),ok=pick(f.filter(x=>x!=m)),
+    ds=shuf(R.filter(x=>x!=f)).slice(0,3).map(pick),o=shuf([ok,...ds]);
+  c().innerHTML=`<p class="hint">Qual palavra rima com:</p><div class="word">${m.toUpperCase()}</div>
+  <button class="ear" aria-label="Ouvir">🔊</button>
+  <div class="opts">${o.map(x=>`<button class="t">${x.toUpperCase()}</button>`).join('')}</div>`;
+  $('.ear').onclick=()=>say(m);
+  document.querySelectorAll('.opts .t').forEach(b=>b.onclick=()=>{
+    if(b.textContent==ok.toUpperCase()){document.querySelectorAll('.opts .t').forEach(x=>x.disabled=true);win(m+' rima com '+ok)}
+    else{shake(b);b.disabled=true}});
+}
+
+/* 4. Jogo da forca */
+function g4(){
+  const [e,s,h]=nw(),w=s.replace(/-/g,'');let bad=0;const used=new Set();
+  const P=['<circle cx="85" cy="35" r="10"/>','<path d="M85 45V85"/>','<path d="M85 55L68 72"/>','<path d="M85 55L102 72"/>','<path d="M85 85L70 110"/>','<path d="M85 85L100 110"/>'];
+  function draw(){
+    c().innerHTML=`<svg class="fc" viewBox="0 0 120 140" role="img" aria-label="Erros: ${bad} de 6"><path d="M10 130H70M25 130V10H85V25"/>${P.slice(0,bad).join('')}</svg>
+    <p class="hint">💡 ${h}</p>
+    <div class="word">${[...w].map(l=>used.has(l)?l:'_').join(' ')}</div>
+    <div class="keys">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l=>`<button class="${used.has(l)?(w.includes(l)?'good':'bad'):''}" ${used.has(l)?'disabled':''}>${l}</button>`).join('')}</div>`;
+    document.querySelectorAll('.keys button').forEach(b=>b.onclick=()=>{
+      used.add(b.textContent);if(!w.includes(b.textContent))bad++;
+      draw();
+      if([...w].every(l=>used.has(l))){lock();win(w,e)}
+      else if(bad>=6){lock();say(w);msg('Quase! A palavra era '+e+' <b>'+w+'</b>')}
+    });
+  }
+  const lock=()=>document.querySelectorAll('.keys button').forEach(b=>b.disabled=true);
+  draw();
+}
+const games={g1,g2,g3,g4};
+
+/* Menu: guarda-chuva octogonal (pontas alternadas: jogo / livre) */
+(function(){
+  const G=[['g1','🔤','Bloco de|Letras'],['g2','🧩','Sílabas|Embaralhadas'],['g3','🎵','Rimateca'],['g4','🎯','Jogo da|Forca']],
+    col=['#ef476f','#ffd166','#06d6a0','#118ab2'],
+    V=i=>[220+140*Math.cos((-90+45*i)*Math.PI/180),220+140*Math.sin((-90+45*i)*Math.PI/180)];
+  let h='';
+  for(let j=0;j<8;j++)h+=`<polygon points="220,220 ${V(j)} ${V(j+1)}" fill="${col[j%4]}" stroke="#243b53" stroke-width="3" stroke-linejoin="round"/>`;
+  h+='<circle cx="220" cy="220" r="9" fill="#243b53"/>';
+  for(let i=0;i<8;i++){
+    const [x,y]=V(i);
+    if(i%2){h+=`<circle cx="${x}" cy="${y}" r="22" fill="#fff" stroke="#243b53" stroke-width="3"/>`;continue}
+    const [id,em,lb0]=G[i/2],lb=lb0.replace('|',' '),
+      lx=x+(220-x)*.5,ly=y+(220-y)*.5,lw=lb.length*8+20;
+    h+=`<g class="tip" tabindex="0" role="button" aria-label="${lb}" data-g="${id}"><title>${lb}</title><circle cx="${x}" cy="${y}" r="22"/>
+    <text x="${x}" y="${y+9}" font-size="24">${em}</text>
+    <g class="lb"><rect x="${lx-lw/2}" y="${ly-15}" width="${lw}" height="30" rx="15" fill="#243b53"/><text x="${lx}" y="${ly+5}" font-size="14" style="fill:#fff">${lb}</text></g></g>`;
+  }
+  $('#umb').innerHTML=h;
+  $('#umb').querySelectorAll('.tip').forEach(t=>{
+    t.onclick=()=>go(t.dataset.g);
+    t.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();go(t.dataset.g)}};
+  });
+})();
+</script>
+</body>
+</html>
